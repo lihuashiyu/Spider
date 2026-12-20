@@ -21,7 +21,7 @@ ADDONS = {}                                                # 自定义附加组�
 ROBOTSTXT_OBEY = True                                      # 是否遵守站点的 robots.txt 协议
 CONCURRENT_REQUESTS = 16                                   # 全局最大并发请求数
 CONCURRENT_REQUESTS_PER_DOMAIN = 1                         # 同一域名允许的最大并发请求数
-DOWNLOAD_DELAY = random() * 5                              # 下载延迟（秒），控制爬取频率
+DOWNLOAD_DELAY = random() * 1                              # 下载延迟（秒），控制爬取频率
 COOKIES_ENABLED = True                                     # 是否启用 Cookie，False 表示禁用
 TELNETCONSOLE_ENABLED = False                              # 是否启用 Telnet 控制台，False 表示禁用
 
@@ -38,8 +38,8 @@ DEFAULT_REQUEST_HEADERS = \
         "cache-control"     : "max-age=0",                 # 缓存控制
         "User-Agent"        : USER_AGENT,                  # UA
         "Accept-Language"   : "zh-CN,zh;q=0.9",            # 接受语言
-        "Origin"            : "https://item.jd.com",       # 网页来源
-        "Referer"           : "https://search.jd.com/",    # 跳转页面
+        "Origin"            : "https://javranking.cc",     # 网页来源
+        "Referer"           : "https://javranking.cc",     # 跳转页面
         "sec-ch-ua-platform": "Windows",                   # 操作系统
         "sec-ch-ua-mobile"  : "?0",                        # 是否移动设备
         "sec-fetch-dest"    : "document",                  # 获取目标
@@ -118,5 +118,10 @@ CHARSET = "utf8mb4"                                        # 字符集
 INSERT_RANK_INFO = "insert into ods_jav_ranking (code, url, description, station_ranking, type_ranking, score, actor, distributor, director, release_date, length, label, cover_url, thumbnail, magnet, comment)" \
             "values(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
 
+
+INSERT_VIDEO_INFO = "insert ignore into ods_jav_video (id, code, cover, preview, title, `release`, duration, score, is_scope, thumbnail, director, actor, label, magnet, pikpak, review)" \
+               "values(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+               
 # ======================================== 其他配置 ======================================== #
 MAX_PAGE = 15927                                           # 最大页数
+MAX_JSON = 315                                             # 最大 JSON 数量

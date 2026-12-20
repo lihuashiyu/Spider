@@ -17,7 +17,9 @@ class TypeRanking:
 class Actor:
     name: Optional[str] = None                                       # 演员名称
     gender: Optional[str] = None                                     # 演员性别
-
+    chinese_name: Optional[str] = None                               # 演员中文名
+    english_name: Optional[str] = None                               # 演员英文名
+    
 
 @dataclass
 class ThumbnailPictureUrl:
@@ -26,7 +28,7 @@ class ThumbnailPictureUrl:
     
 
 @dataclass
-class VideoMagnetUrl:
+class MagnetUrl:
     id: Optional[int] = 0                                            # 磁力链接 ID
     name: Optional[str] = None                                       # 磁力链接名称
     url: Optional[str] = None                                        # 磁力链接
@@ -37,17 +39,18 @@ class VideoMagnetUrl:
 
 
 @dataclass
-class VideoCommentItem:
+class CommentItem:
     id: Optional[int] = 0                                            # 评论 ID
     user: Optional[str] = None                                       # 用户 ID
-    comment: Optional[str] = ""                                      # 评论
+    content: Optional[str] = ""                                      # 评论
     date: Optional[str] = "1970-01-01"                               # 评论时间
-    score: Optional[float] = 0.0                                     # 评分
+    rating: Optional[float] = 0.0                                    # 评分
     like: Optional[int] = 0                                          # 赞同数量
+    url: Optional[str] = ""                                          # 评论 URL
 
     
 @dataclass
-class VideoInfoItem:
+class RankInfoItem:
     code: Optional[str] = None                                       # 视频番号
     url: Optional[str] = None                                        # 视频地址
     description: Optional[str] = None                                # 视频描述
@@ -62,5 +65,47 @@ class VideoInfoItem:
     label: str = ""                                                  # 视频标签
     cover_url: str = ""                                              # 封面图片 URL
     thumbnail: List[ThumbnailPictureUrl] = field(default_factory=list)    # 缩略图
-    magnet: List[VideoMagnetUrl] = field(default_factory=list)       # 视频磁力
-    comment: List[VideoCommentItem] = field(default_factory=list)    # 评论
+    magnet: List[MagnetUrl] = field(default_factory=list)            # 视频磁力
+    comment: List[CommentItem] = field(default_factory=list)         # 评论
+
+
+@dataclass
+class TitleItem:
+    japanese: str = field(default="")                                # 日文标题
+    chinese: str = field(default="")                                 # 中文标题
+    english: str = field(default="")                                 # 英文标题
+
+
+@dataclass
+class MagnetItem:
+    title: str = field(default="")                                   # 磁力标题
+    url: str = field(default="")                                     # 磁力链接
+    size: str = field(default="0GB")                                 # 磁力大小
+    time: str = field(default="1970-01-01 00:00:00")                 # 磁力时间
+    is_subtitle: int = field(default=0)                              # 是否字幕
+
+
+@dataclass
+class ReviewItem:
+    chinese: List[CommentItem] = field(default_factory=list)         # 中文评论
+    english: List[CommentItem] = field(default_factory=list)         # 英文评论
+    
+    
+@dataclass
+class VideoInfoItem:
+    id: int = field(default=0)                                       # 视频 ID
+    code: str = field(default="")                                    # 视频番号
+    cover: str = field(default="")                                   # 封面图片 URL
+    preview: str = field(default="")                                 # 预览视频地址
+    title: TitleItem = field(default_factory=TitleItem)              # 标题
+    release: str = field(default="2029-12-31")                       # 发布日期
+    duration: int = field(default=0)                                 # 视频时长（分钟）
+    score: int = field(default=0)                                    # 评分
+    is_scope: int = field(default=0)                                 # 是否有码
+    thumbnail: List[str] = field(default_factory=list)               # 缩略图 URL
+    director: str = field(default="")                                # 导演
+    actor: List[Actor] = field(default_factory=list)                 # 演员
+    label: List[str] = field(default_factory=list)                   # 视频标签
+    magnet: List[MagnetItem] = field(default_factory=list)           # 视频磁力
+    pikpak: str = field(default="")                                  # PikPak 链接
+    review: ReviewItem = field(default_factory=ReviewItem)           # 评论

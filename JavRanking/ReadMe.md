@@ -40,6 +40,30 @@
         create_time            timestamp      not null  default current_timestamp  comment '创建时间',
         update_time            timestamp      not null  default current_timestamp on update current_timestamp comment '更新时间'
     ) engine = InnoDB default charset = "utf8mb4" comment '排行榜';
+
+    -- 创建表
+    drop table if exists ods_jav_video;
+    create table if not exists ods_jav_video
+    (
+        id                     int(16)        primary key  auto_increment          comment '视频 ID',
+        code                   varchar(64)    not null  default ''                 comment '视频番号',
+        cover                  varchar(1024)  not null  default ''                 comment '封面图片 URL',
+        preview                varchar(1024)  not null  default ''                 comment '预览视频地址',
+        title                  json                                                comment '标题（japanese/chinese/english）',
+        release                varchar(16)    not null  default '2029-12-31'       comment '发布日期',
+        duration               int(8)         not null  default 0                  comment '视频时长（分钟）',
+        score                  int(8)         not null  default 0                  comment '评分',
+        is_scope               tinyint(1)     not null  default 0                  comment '是否有码',
+        thumbnail              json                                                comment '缩略图 URL',
+        director               varchar(64)    not null  default ''                 comment '导演',
+        actor                  json                                                comment '演员',
+        label                  json                                                comment '视频标签',
+        magnet                 json                                                comment '视频磁力',
+        pikpak                 varchar(1024)  not null  default ''                 comment 'PikPak 链接',
+        review                 json                                                comment '评论',
+        create_time            timestamp      not null  default current_timestamp  comment '创建时间',
+        update_time            timestamp      not null  default current_timestamp on update current_timestamp comment '更新时间'
+    ) engine = InnoDB default charset = "utf8mb4" comment '视频信息';
 ```
 
 
