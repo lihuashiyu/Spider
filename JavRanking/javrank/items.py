@@ -9,16 +9,22 @@ from typing import Optional, List
 
 @dataclass
 class TypeRanking:
-    type: Optional[str] = None                                       # 类别
-    ranking: Optional[int] = None                                    # 排名
+    type: Optional[str] = ""                                         # 类别
+    ranking: Optional[int] = 0                                       # 排名
+    resource: Optional[str] = ""                                     # 来源
 
 
 @dataclass
 class Actor:
-    name: Optional[str] = None                                       # 演员名称
-    gender: Optional[str] = None                                     # 演员性别
-    chinese_name: Optional[str] = None                               # 演员中文名
-    english_name: Optional[str] = None                               # 演员英文名
+    name: Optional[str] = ""                                         # 演员名称
+    gender: Optional[str] = "未知"                                   # 演员性别
+    chinese_name: Optional[str] = ""                                 # 演员中文名
+    english_name: Optional[str] = ""                                 # 演员英文名
+
+@dataclass
+class Lable:
+    name: Optional[str] = ""                                         # 演员名称
+    url: Optional[str] = "未知"                                      # 演员性别
     
 
 @dataclass
@@ -30,8 +36,8 @@ class ThumbnailPictureUrl:
 @dataclass
 class MagnetUrl:
     id: Optional[int] = 0                                            # 磁力链接 ID
-    name: Optional[str] = None                                       # 磁力链接名称
-    url: Optional[str] = None                                        # 磁力链接
+    name: Optional[str] = ""                                         # 磁力链接名称
+    url: Optional[str] = ""                                          # 磁力链接
     size: Optional[str] = "0GB"                                      # 磁力链接大小
     clarity: Optional[str] = "unknown"                               # 磁力链接清晰度
     is_subtitle: Optional[int] = 0                                   # 是否字幕
@@ -51,9 +57,9 @@ class CommentItem:
     
 @dataclass
 class RankInfoItem:
-    code: Optional[str] = None                                       # 视频番号
-    url: Optional[str] = None                                        # 视频地址
-    description: Optional[str] = None                                # 视频描述
+    code: Optional[str] = ""                                         # 视频番号
+    url: Optional[str] = ""                                          # 视频地址
+    description: Optional[str] = ""                                  # 视频描述
     station_ranking: int = 0                                         # 站点排名
     type_ranking: List[TypeRanking] = field(default_factory=list)    # 不同类型排名
     score: int = 0                                                   # 评分
@@ -62,7 +68,7 @@ class RankInfoItem:
     director: str = "未知"                                           # 导演
     release_date: Optional[str] = "2029-12-31"                       # 发布日期，表中为 varchar(16)
     length: Optional[int] = 0                                        # 视频长度
-    label: str = ""                                                  # 视频标签
+    label: List[Lable] = field(default_factory=list)                 # 视频标签
     cover_url: str = ""                                              # 封面图片 URL
     thumbnail: List[ThumbnailPictureUrl] = field(default_factory=list)    # 缩略图
     magnet: List[MagnetUrl] = field(default_factory=list)            # 视频磁力

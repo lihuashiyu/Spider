@@ -33,7 +33,7 @@ class MysqlPipeline:
                           JsonEncoder.json_dumps(item.type_ranking),  item.score,
                           JsonEncoder.json_dumps(item.actor),         item.distributor,
                           item.director,                              item.release_date,
-                          item.length,                                item.label,
+                          item.length,                                JsonEncoder.json_dumps(item.label),
                           item.cover_url,                             JsonEncoder.json_dumps(item.thumbnail),
                           JsonEncoder.json_dumps(item.magnet),        JsonEncoder.json_dumps(item.comment))
             

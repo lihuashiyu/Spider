@@ -24,7 +24,7 @@ from scrapy.selector import SelectorList
 from scrapy.utils.project import get_project_settings
 
 from ..utils import logger
-from ..items import TypeRanking, ThumbnailPictureUrl, MagnetUrl, RankInfoItem, CommentItem, Actor
+from ..items import Lable, TypeRanking, ThumbnailPictureUrl, MagnetUrl, RankInfoItem, CommentItem, Actor
 
 
 # 排行榜爬虫
@@ -32,6 +32,9 @@ class RankInfoSpider(Spider):
     name = "rank-info"                                               # 爬虫名称
     allowed_domains = ["javranking.cc"]                              # 允许的域名，多个用逗号分隔
     start_urls = ["https://javranking.cc/zh-hans/rankings"]          # 起始 url，多个用逗号分隔
+    # start_urls = ["https://javranking.cc/zh-hans/videos/1/",
+    #               "https://javranking.cc/zh-hans/videos/2467/",
+    #               "https://javranking.cc/zh-hans/videos/16826/"]          # 起始 url，多个用逗号分隔
     
     settings = get_project_settings()                                # 实例化设置
     meta = settings.get("USER_META")                                 # 匹配数据设置
@@ -58,57 +61,26 @@ class RankInfoSpider(Spider):
             response = Request(url=url, callback=self.parse_video_code, dont_filter=True,
                                meta=self.meta, headers=self.headers)
             yield response                                           # 返回响应数据
-            
+        logger.info(f"完成排行榜页面 {response.url} 的解析，共获取到 {max_page} 页 ......")
+        
     # 解析视频编号页面
     def parse_video_code(self, response: Response):
         base_url = f"https://{self.allowed_domains[0]}"              # 拼接基础 url
         video_url_dict =  PageParser.get_video_code(html=response.text, base_url=base_url)
-        logger.info(f"{response.url} 共获取到 {len(video_url_dict)} 个视频")
         
         # 遍历视频编号和视频 url
         for video_code, video_url in video_url_dict.items():
             response = Request(url=video_url, callback=self.parse_video_info, dont_filter=True,
                                meta=self.meta, headers=self.headers)
             yield response                                           # 返回响应数据
-        
-    # 解析视频信息页面
-    def parse_video_info(self, response: Response):
-        # 获取视频信息
-        video_info = PageParser.get_video_info(html=response.text, url=response.url)
-        yield video_info
-
-
-"""
-# 视频信息爬虫
-class VideoInfoSpider(Spider):
-    name = "video-info"                                              # 爬虫名称
-    allowed_domains = ["javranking.cc"]                              # 允许的域名，多个用逗号分隔
-    start_urls = ["https://javranking.cc/"]                          # 爬取的基本 url
-    
-    settings = get_project_settings()                                # 实例化设置
-    meta = settings.get("USER_META")                                 # 匹配数据设置
-    headers = settings.get("DEFAULT_REQUEST_HEADERS")                # 请求头
-    max_page_id = settings.get(name="MAX_PAGE", default=15927)       # 最大页码
-    
-    def parse(self, response: Response):
-        for page_id in range(1, self.max_page_id + 1):
-            url = f"{self.start_urls[0]}/zh-hans/videos/{page_id}/"  # 拼接分页 url
-            try:
-                response = Request(url=url, callback=self.parse_video_info, dont_filter=True,
-                                   meta=self.meta, headers=self.headers)
-                yield response
-            except Exception as e:
-                logger.error(f"获取 {url} 的视频信息页面失败 ......")
             
     # 解析视频信息页面
     def parse_video_info(self, response: Response):
         # 获取视频信息
         video_info = PageParser.get_video_info(html=response.text, url=response.url)
-        logger.info(f"获取 {response.url} 的视频信息 ......")
         yield video_info
-"""
-
-
+        
+        
 # 解析类
 class PageParser:
     RANK_PATTERN = compile(r"/rankings/([^/?#]+)/?$")                # 排行榜详情页链接特征
@@ -121,7 +93,8 @@ class PageParser:
     VIDEO_CODE_SELECTOR = "main section ol li article a"             # 视频编号选择器
     VIDEO_DESCRIPTION_SELECTOR = f"{VIDEO_INFO}[class='video-hero']" # 视频信息选择器
     VIDEO_PICTURE_SELECTOR = f"{VIDEO_INFO}[id='preview-gallery']"   # 视频图片选择器
-    VIDEO_MAGNET_SELECTOR = f"{VIDEO_INFO} ul li[class='magnet-item']" # 视频磁力链接选择器
+    VIDEO_MAGNET_SELECTOR = f"{VIDEO_INFO} ul li[class='magnet-item']"                   # 视频磁力链接选择器
+    VIDEO_RANK_SELECTOR = f"{VIDEO_INFO} div[class='video-collections'] div ul li a"     # 视频收录与榜单
     VIDEO_COMMENT_SELECTOR = f"{VIDEO_INFO} ol li"                   # 视频评论选择器
     
     # 获取页面中全部排行榜的名称和 url
@@ -194,7 +167,7 @@ class PageParser:
     def get_video_info(html: str, url: str) -> RankInfoItem:
         # 获取视频描述信息
         description_selectors = Selector(text=html).css(query=PageParser.VIDEO_DESCRIPTION_SELECTOR)
-        video_info = PageParser.__get_video_description(selector_list=description_selectors)
+        video_info = PageParser.__get_video_description(selector_list=description_selectors, url=url)
         
         # 获取视频图片信息
         video_info.url = url
@@ -202,6 +175,10 @@ class PageParser:
         # 获取视频图片信息
         picture_selectors = Selector(text=html).css(query=PageParser.VIDEO_PICTURE_SELECTOR)
         video_info.thumbnail = PageParser.__get_video_picture(selector_list=picture_selectors)
+        
+        # 获取收录与榜单
+        rank_selectors = Selector(text=html).css(query=PageParser.VIDEO_RANK_SELECTOR)
+        video_info.type_ranking = PageParser.__get_video_rank(selector_list=rank_selectors, url=url)
         
         # 获取视频磁力链接信息
         magnet_selectors = Selector(text=html).css(query=PageParser.VIDEO_MAGNET_SELECTOR)
@@ -215,22 +192,12 @@ class PageParser:
     
     # 获取视频描述信息
     @staticmethod
-    def __get_video_description(selector_list: SelectorList) -> RankInfoItem:
+    def __get_video_description(selector_list: SelectorList, url: str = "") -> RankInfoItem:
         video_info = RankInfoItem()                                 # 创建视频信息对象
         
         # 获取封面图片 url
         cover_picture_url = selector_list.css(query="div[class='cover-art video-cover'] img").attrib.get("src", "")
         video_info.cover_url = cover_picture_url.strip()             # 设置封面图片 url
-        
-        type_ranking_list = []                                       # 当前类排名列表
-        for type_ranking_selector in selector_list.css(query="aside ul li"):
-            type_ranking = TypeRanking()                             # 创建类型排名对象
-            type_ranking.type = type_ranking_selector.css(query="a span::text").get(default="").strip()
-            
-            ranking = type_ranking_selector.css(query="a strong::text").get(default="#0").split("#")[-1].strip()
-            type_ranking.ranking = int(ranking) if ranking.isdigit() else None
-            type_ranking_list.append(type_ranking)                  # 添加类型排名对象到列表中
-        video_info.type_ranking = type_ranking_list                 # 设置类型排名列表
         
         # 获取视频摘要信息
         video_summary_selectors = selector_list.css(query="div div[class='video-summary']")
@@ -239,12 +206,15 @@ class PageParser:
         
         # 获取视频演员信息
         actor_selector_selectors = video_summary_selectors.css(query="p[class='video-mobile-cast']")
-        actor_list = []                                              # 演员列表
-        for actor_selector in actor_selector_selectors:
-            actor = Actor()                                          # 创建演员对象
-            actor.name = actor_selector.css(query="a::text").get(default="").strip()
-            actor.gender = actor_selector.css(query="span::attr(title)").get(default="").strip()
-            actor_list.append(actor)                                 # 添加演员对象到列表中
+        names = actor_selector_selectors.css(query="a::text").getall()
+        genders = actor_selector_selectors.css(query="span::attr(title)").getall()
+        
+        actor_list = []                                              # 演员列表s
+        for name, gender in zip(names, genders):
+            actor = Actor()
+            actor.name = name.strip()
+            actor.gender = gender.strip()
+            actor_list.append(actor)
         video_info.actor = actor_list                                # 设置演员列表
         
         # 获取视频排名信息
@@ -258,8 +228,16 @@ class PageParser:
         video_info.score = int(score.replace(",", ""))
         
         # 获取视频标签信息
-        video_label = video_summary_selectors.css(query="p[class='video-mobile-categories'] a[class='entity-link']::text").getall()
-        video_info.label = "@".join(video_label)
+        video_labels = video_summary_selectors.css(query="div[class='category-links'] a[class='entity-link']")
+        label_list = []
+        for video_label in video_labels:
+            label = Lable()
+            label.name = video_label.css(query="::text").get(default="").strip()
+            uri = video_label.css(query="::attr(href)").get(default="").strip()
+            label.url = urljoin(url, uri).replace("//", "/")
+            label_list.append(label)
+            
+        video_info.label = label_list
         
         # 获取视频时长信息
         duration = video_summary_selectors.css(query="p[class='video-tablet-date-duration']::text").get().split("·")
@@ -294,8 +272,31 @@ class PageParser:
             thumbnail_picture_url.url = thumbnail_url.strip()        # 设置缩略图 url
             thumbnail_picture_url_list.append(thumbnail_picture_url)
         
-        logger.info(f"共获取到 {len(thumbnail_picture_url_list)} 条缩略图")
+        # logger.info(f"共获取到 {len(thumbnail_picture_url_list)} 条缩略图")
         return thumbnail_picture_url_list
+    
+    # 获取视频收录与榜单
+    def __get_video_rank(selector_list: SelectorList, url: str = "") -> list[TypeRanking]:
+        rank_list = []
+        for index, rank_selector in enumerate(selector_list):
+            type_rank = TypeRanking()                                # 创建类型排名对象
+            
+            ranking = rank_selector.css(query="div span[class='video-collection-item__rank']::text")
+            type_rank.ranking = ranking.get(default="#0").strip().split("#")[-1].strip()
+            
+            type =  rank_selector.css(query="div span[class='video-collection-item__title']::text")
+            type_rank.type = type.get(default="").strip()
+            
+            resource = rank_selector.css(query="a[class='video-collection-item__card']::attr(href)")
+            if resource:
+                type_rank.resource = (url + resource.get(default="").strip()).replace("//", "/")
+            else:
+                type_rank.resource = url
+            
+            rank_list.append(type_rank)
+            
+        # logger.info(f"共获取到 {len(rank_list)} 条收录与榜单信息")
+        return rank_list
     
     # 获取视频磁力链接信息
     @staticmethod
@@ -326,7 +327,7 @@ class PageParser:
             magnet.picpak_url = magnet_selector.css(query="div[class='magnet-item__actions'] a::attr(href)").get(default="")
             magnet_list.append(magnet)
             
-        logger.info(f"共获取到 {len(magnet_list)} 条磁力链接")
+        # logger.info(f"共获取到 {len(magnet_list)} 条磁力链接")
         return magnet_list
     
     # 获取视频评论信息
@@ -355,10 +356,10 @@ class PageParser:
                     video_comment.rating = float(score)
                     
                     # 获取评论点赞数
-                    like_count = user_info.css(query="span span::text").get(default="0").strip()
+                    like_count = user_info.css(query="button span[class='vote-count']::text").get(default="0").strip()
                     video_comment.like = int(like_count)
                     
                     video_comment_list.append(video_comment)
         
-        logger.info(f"共获取到 {len(video_comment_list)} 条评论")
+        # logger.info(f"共获取到 {len(video_comment_list)} 条评论")
         return video_comment_list
